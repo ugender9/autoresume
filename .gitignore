@@ -1,0 +1,6 @@
+backend/serviceAccountKey.json
+../Downloads/autoresume-2be58-firebase-adminsdk-fbsvc-113aaa1c8e.json
+__pycache__/
+*.pyc
+.venv/
+node_modules/

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Scorecard Interview Agent</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .question {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            resize: vertical;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .scores {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e8;
+            border-radius: 5px;
+        }
+        .score-item {
+            margin-bottom: 10px;
+        }
+        .overall {
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff3cd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Auto Scorecard Interview Agent</h1>
+        <p>Answer the following questions to generate your interview scorecard.</p>
+
+        <div id="questions"></div>
+
+        <button id="submitBtn" onclick="generateScorecard()">Generate Scorecard</button>
+
+        <div id="results" style="display: none;">
+            <h2>Your Scorecard</h2>
+            <div id="scores"></div>
+            <div id="overall"></div>
+            <button onclick="exportReport()">Export Report</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            "Can you explain what a REST API is?",
+            "How would you optimize a slow database query?",
+            "Describe your experience with version control systems.",
+            "What is the difference between supervised and unsupervised learning?",
+            "How do you handle errors in your code?"
+        ];
+
+        let answers = [];
+
+        function loadQuestions() {
+            const container = document.getElementById('questions');
+            questions.forEach((q, index) => {
+                const div = document.createElement('div');
+                div.className = 'question';
+                div.innerHTML = `
+                    <h3>Question ${index + 1}: ${q}</h3>
+                    <textarea id="answer${index}" placeholder="Type your answer here..."></textarea>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function generateScorecard() {
+            answers = [];
+            for (let i = 0; i < questions.length; i++) {
+                const answer = document.getElementById(`answer${i}`).value;
+                answers.push(answer);
+            }
+
+            const scores = calculateScores(answers);
+            displayScores(scores);
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function calculateScores(answers) {
+            const scores = [];
+
+            answers.forEach((answer, index) => {
+                const score = {
+                    question: questions[index],
+                    clarity: scoreClarity(answer),
+                    technical_accuracy: scoreTechnicalAccuracy(answer),
+                    completeness: scoreCompleteness(answer),
+                    confidence: scoreConfidence(answer)
+                };
+                scores.push(score);
+            });
+
+            return scores;
+        }
+
+        function scoreClarity(answer) {
+            const wordCount = answer.split(' ').length;
+            return Math.min(10, Math.max(1, Math.floor(wordCount / 10)));
+        }
+
+        function scoreTechnicalAccuracy(answer) {
+            const techKeywords = ["api", "database", "query", "git", "machine learning", "error", "exception", "rest", "http", "json"];
+            const matches = techKeywords.filter(keyword => answer.toLowerCase().includes(keyword)).length;
+            return Math.min(10, matches * 2);
+        }
+
+        function scoreCompleteness(answer) {
+            if (answer.length > 100 && (answer.toLowerCase().includes("because") || answer.toLowerCase().includes("example"))) {
+                return 9;
+            } else if (answer.length > 50) {
+                return 7;
+            } else if (answer.length > 20) {
+                return 5;
+            }
+            return 3;
+        }
+
+        function scoreConfidence(answer) {
+            const assertiveWords = ["i know", "i can", "definitely", "surely", "certainly"];
+            const matches = assertiveWords.filter(word => answer.toLowerCase().includes(word)).length;
+            const baseScore = Math.min(10, Math.floor(answer.length / 20));
+            return Math.min(10, baseScore + matches * 2);
+        }
+
+        function displayScores(scores) {
+            const scoresDiv = document.getElementById('scores');
+            scoresDiv.innerHTML = '';
+
+            scores.forEach(score => {
+                const div = document.createElement('div');
+                div.className = 'scores';
+                div.innerHTML = `
+                    <h4>${score.question}</h4>
+                    <div class="score-item">Clarity: ${score.clarity}/10</div>
+                    <div class="score-item">Technical Accuracy: ${score.technical_accuracy}/10</div>
+                    <div class="score-item">Completeness: ${score.completeness}/10</div>
+                    <div class="score-item">Confidence: ${score.confidence}/10</div>
+                `;
+                scoresDiv.appendChild(div);
+            });
+
+            // Calculate overall
+            const overall = {
+                clarity: scores.reduce((sum, s) => sum + s.clarity, 0) / scores.length,
+                technical_accuracy: scores.reduce((sum, s) => sum + s.technical_accuracy, 0) / scores.length,
+                completeness: scores.reduce((sum, s) => sum + s.completeness, 0) / scores.length,
+                confidence: scores.reduce((sum, s) => sum + s.confidence, 0) / scores.length
+            };
+
+            const overallDiv = document.getElementById('overall');
+            overallDiv.innerHTML = `
+                <h3>Overall Averages</h3>
+                <div class="score-item">Clarity: ${overall.clarity.toFixed(1)}/10</div>
+                <div class="score-item">Technical Accuracy: ${overall.technical_accuracy.toFixed(1)}/10</div>
+                <div class="score-item">Completeness: ${overall.completeness.toFixed(1)}/10</div>
+                <div class="score-item">Confidence: ${overall.confidence.toFixed(1)}/10</div>
+            `;
+        }
+
+        function exportReport() {
+            const scores = calculateScores(answers);
+            const report = {
+                interview_date: new Date().toISOString(),
+                questions_and_scores: scores,
+                overall_average: {
+                    clarity: scores.reduce((sum, s) => sum + s.clarity, 0) / scores.length,
+                    technical_accuracy: scores.reduce((sum, s) => sum + s.technical_accuracy, 0) / scores.length,
+                    completeness: scores.reduce((sum, s) => sum + s.completeness, 0) / scores.length,
+                    confidence: scores.reduce((sum, s) => sum + s.confidence, 0) / scores.length
+                }
+            };
+
+            const dataStr = JSON.stringify(report, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+
+            const exportFileDefaultName = 'scorecard_report.json';
+
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        // Load questions on page load
+        loadQuestions();
+    </script>
+</body>
+</html>
